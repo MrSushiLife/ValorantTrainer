@@ -1,5 +1,5 @@
 import { S, P, api, draw, refresh, go, route } from "./app.js";
-import { $, esc, icon, nb, pct, ago, hour, day, sameDay, ask, toast } from "./ui.js";
+import { $, esc, icon, nb, pct, ago, hour, day, sameDay, ask, toast, fold } from "./ui.js";
 import { rankIcon } from "./game.js";
 import { agg, byMap, isComp, edpi, cmText } from "./calc.js";
 import { hero } from "./home.js";
@@ -22,7 +22,7 @@ function versus(f) {
   const l = (p) => { const c = p.games.filter(isComp); return (c.length ? c : p.games).slice(0, 40); }, A = agg(l(a)), B = agg(l(b));
   const row = (t, x, y, f, up = true) => { const m = Math.max(x || 0, y || 0) || 1; return `<tr><td class="${up && x > y ? "up" : ""}"><b>${f(x)}</b><i style="--v:${(x / m) * 100 || 0}%"></i></td><th scope="row">${t}</th><td class="${up && y > x ? "up" : ""}"><i style="--v:${(y / m) * 100 || 0}%"></i><b>${f(y)}</b></td></tr>`; };
   const wm = new Map(byMap(l(a)).filter((m) => m.n > 1).map((m) => [m.k, m.wr])), both = byMap(l(b)).filter((m) => m.n > 1 && wm.has(m.k)).map((m) => [m.k, (m.wr + wm.get(m.k)) / 2]).sort((x, y) => y[1] - x[1])[0];
-  return `<section><h2>Toi et ${esc(f.handle)}</h2><table class="vs"><thead><tr><th scope="col">Toi</th><td></td><th scope="col">${esc(f.handle)}</th></tr></thead><tbody>${row("Victoires", A.wr, B.wr, pct)}${row("K/D", A.kd, B.kd, (v) => nb(v, 2))}${row("Score par manche", A.acs, B.acs, nb)}${row("Dégâts par manche", A.adr, B.adr, nb)}${row("Tirs à la tête", A.head, B.head, pct)}${a.sens && b.sens ? row("eDPI", edpi(a.sens), edpi(b.sens), nb, false) : ""}</tbody></table><p class="soft">Sur vos 40 dernières parties.${both ? ` La map qui vous réussit le mieux à tous les deux : ${esc(both[0])}, ${pct(both[1])} de victoires en moyenne.` : ""}</p></section>`;
+  return `<section><table class="vs"><thead><tr><th scope="col">Toi</th><td></td><th scope="col">${esc(f.handle)}</th></tr></thead><tbody>${row("Victoires", A.wr, B.wr, pct)}${row("K/D", A.kd, B.kd, (v) => nb(v, 2))}${row("Tirs à la tête", A.head, B.head, pct)}${a.sens && b.sens ? row("eDPI", edpi(a.sens), edpi(b.sens), nb, false) : ""}</tbody></table>${both ? `<p class="duo">Votre map : <b>${esc(both[0])}</b></p>` : ""}</section>`;
 }
 function chat(f) {
   const l = chats[f.id]?.list; if (!l) return `<p class="load">On charge la discussion.</p>`;
@@ -31,13 +31,13 @@ function chat(f) {
 }
 export function html(a) {
   const f = f_(a), talk = a[1] === "messages";
-  if (!f) return `<h1 class="ttl">Amis</h1><div class="amis alone">${list()}${S.friends.length ? "" : `<div class="empty"><h2>Joue avec tes potes</h2><p>Une fois amis, vous voyez vos stats, vos sensis et vos clips, et vous pouvez prévoir des sessions.</p></div>`}</div>`;
+  if (!f) return `<h1 class="ttl">Amis</h1><div class="amis alone">${list()}${S.friends.length ? "" : `<div class="empty"><h2>Joue avec tes potes</h2><p>Stats, sensis, clips et sessions se partagent entre amis.</p></div>`}</div>`;
   const p = P[f.id];
   return `<h1 class="ttl">Amis</h1><div class="amis">${list(f.id)}<div class="fbody"><div class="seg" role="group" aria-label="Affichage"><a class="back" href="#amis" aria-label="Retour à la liste">${icon("left")}</a><a href="#amis/${f.id}" ${talk ? "" : 'aria-current="true"'}>Stats</a><a href="#amis/${f.id}/messages" ${talk ? 'aria-current="true"' : ""}>Messages</a></div>
   ${talk ? `<div class="chat"><div class="msgs" aria-live="polite">${chat(f)}</div><form data-form="say" data-id="${f.id}"><input name="text" maxlength="1000" autocomplete="off" aria-label="Message à ${esc(f.handle)}" placeholder="Message à ${esc(f.handle)}" value="${esc(drafts[f.id] || "")}" data-input="draft" data-id="${f.id}"><button class="btn" aria-label="Envoyer">${icon("send")}</button></form></div>`
-  : p ? `${hero(p, true)}${versus(f)}${p.sens ? `<section><h2>Sa sensi</h2><dl class="nums"><div><dt>Réglage</dt><dd>${nb(p.sens.sens, 3)} à ${nb(p.sens.dpi)}</dd></div><div><dt>eDPI</dt><dd>${nb(edpi(p.sens))}</dd></div><div><dt>Tour complet</dt><dd>${cmText(p.sens)}</dd></div></dl>${p.cross?.length ? `<ul class="cross">${p.cross.slice(0, 3).map((c) => `<li><b>${esc(c.name)}</b><code>${esc(c.code)}</code><button class="btn line" data-do="copy" data-text="${esc(c.code)}" data-ok="Code copié. Colle-le dans Valorant.">${icon("copy")}Copier</button></li>`).join("")}</ul>` : ""}</section>` : ""}
-    ${p.games?.length ? `<section><h2>Ses maps</h2>${mapWall(p.games.filter(isComp).length ? p.games.filter(isComp) : p.games, "f").replaceAll("Ton meilleur", "Son meilleur")}</section><section><h2>Ses dernières parties</h2><div class="games">${p.games.slice(0, 5).map((g) => matchRow(g, p.rr)).join("")}</div></section>` : ""}
-    ${fclips[f.id]?.length ? `<section><h2>Ses clips</h2><div class="clips">${fclips[f.id].slice(0, 4).map(clipCard).join("")}</div></section>` : ""}<button class="link" data-do="unfriend" data-id="${f.id}">Retirer ${esc(f.handle)} de mes amis</button>` : `<p class="load">On charge ses stats.</p>`}</div></div>`;
+  : p ? `${hero(p, true)}${versus(f)}<div class="folds">${p.games?.length ? `${fold("fmaps", "Maps", mapWall(p.games.filter(isComp).length ? p.games.filter(isComp) : p.games, "f"), { open: true })}${fold("fgames", "Dernières parties", `<div class="games">${p.games.slice(0, 5).map((g) => matchRow(g, p.rr)).join("")}</div>`)}` : ""}
+    ${p.sens ? fold("fsens", "Sensi et viseurs", `<dl class="nums"><div><dt>Sensi</dt><dd>${nb(p.sens.sens, 3)}</dd></div><div><dt>DPI</dt><dd>${nb(p.sens.dpi)}</dd></div><div><dt>Tour complet</dt><dd>${cmText(p.sens)}</dd></div></dl>${p.cross?.length ? `<ul class="cross">${p.cross.slice(0, 3).map((c) => `<li><b>${esc(c.name)}</b><code>${esc(c.code)}</code><button class="btn line" data-do="copy" data-text="${esc(c.code)}" data-ok="Code copié. Colle-le dans Valorant.">${icon("copy")}Copier</button></li>`).join("")}</ul>` : ""}`, { side: `eDPI ${nb(edpi(p.sens))}` }) : ""}
+    ${fclips[f.id]?.length ? fold("fclips", "Clips", `<div class="clips">${fclips[f.id].slice(0, 4).map(clipCard).join("")}</div>`, { side: fclips[f.id].length }) : ""}</div><button class="link" data-do="unfriend" data-id="${f.id}">Retirer ${esc(f.handle)} de mes amis</button>` : `<p class="load">On charge ses stats.</p>`}</div></div>`;
 }
 let t;
 const read = async (id) => {

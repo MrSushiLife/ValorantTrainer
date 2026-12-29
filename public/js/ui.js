@@ -27,6 +27,11 @@ export const ago = (at) => {
 export const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export const season = (s) => { const m = /^e(\d+)a(\d+)$/i.exec(s || ""); return !m ? s : +m[1] >= 10 ? `V${+m[1] + 15}, acte ${m[2]}` : `Épisode ${m[1]}, acte ${m[2]}`; };
 
+// Bandeau qui se déplie ; son état est gardé d'une visite à l'autre
+const folds = store.get("folds", {});
+export const fold = (id, title, html, { open = false, side = "" } = {}) => `<details class="fold" data-fold="${id}" ${folds[id] ?? open ? "open" : ""}><summary><h2>${title}</h2>${side ? `<span>${side}</span>` : ""}${icon("down")}</summary><div class="fin">${html}</div></details>`;
+document.addEventListener("toggle", (e) => { const k = e.target.dataset?.fold; if (k && (folds[k] ?? null) !== e.target.open) { folds[k] = e.target.open; store.set("folds", folds); } }, true);
+
 let tt;
 export function toast(msg, bad) {
   const t = $("#toast"); t.textContent = msg; t.className = bad ? "on bad" : "on";
