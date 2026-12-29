@@ -24,6 +24,9 @@ export const ago = (at) => {
   const m = Math.round((Date.now() - at) / 6e4);
   return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : m < 43200 ? `il y a ${Math.round(m / 1440)} j` : new Date(at).toLocaleDateString("fr-FR");
 };
+// En-tête d'écran : réglages à droite sur les onglets, retour à gauche dans le détail
+export const top = (title, back, side = "") => (title ? `<header class="sub">${back ? `<a class="icon" href="#${back}" aria-label="Retour">${icon("left")}</a>` : ""}<h1>${esc(title)}</h1>${side}</header>` : `<header class="top"><img src="vt.svg" alt="ValoTrainer"><a class="icon" href="#reglages" aria-label="Réglages">${icon("reglages")}</a></header>`);
+export const line = (href, name, side = "", n = 0) => `<a class="line" href="#${href}"><b>${name}</b>${n ? `<em>${n}</em>` : ""}<span>${side}</span>${icon("right")}</a>`;
 export const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 export const season = (s) => { const m = /^e(\d+)a(\d+)$/i.exec(s || ""); return !m ? s : +m[1] >= 10 ? `V${+m[1] + 15}, acte ${m[2]}` : `Épisode ${m[1]}, acte ${m[2]}`; };
 
@@ -61,7 +64,7 @@ export const ask = (title, text, yes) => new Promise((ok) => {
 
 const I = {
   accueil: "M3 11 12 3l9 8v10h-6v-6H9v6H3z", stats: "M4 21V11h4v10M10 21V3h4v18M16 21v-7h4v7", entrainement: "M12 2v5M12 17v5M2 12h5M17 12h5M12 11v2M11 12h2M5 5l0 0M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14",
-  clips: "M3 5h18v14H3zM10 9v6l5-3z", amis: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-3l3-3h8l3 3v3M16 3.5a4 4 0 0 1 0 7M18 15l4 3v3", sessions: "M3 5h18v16H3zM3 10h18M8 2v5M16 2v5", reglages: "M4 7h10M18 7h2M14 4v6h4V4zM4 17h2M10 17h10M6 14v6h4v-6z",
+  clips: "M3 5h18v14H3zM10 9v6l5-3z", amis: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-3l3-3h8l3 3v3M16 3.5a4 4 0 0 1 0 7M18 15l4 3v3", sessions: "M3 5h18v16H3zM3 10h18M8 2v5M16 2v5", reglages: "M3 7h9M18 7h3M3 17h3M12 17h9M18 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0M12 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   x: "M5 5l14 14M19 5 5 19", copy: "M8 8h12v12H8zM16 8V4H4v12h4", play: "M7 4v16l13-8z", pause: "M7 4v16M17 4v16", next: "M5 4v16l10-8zM19 4v16", plus: "M12 4v16M4 12h16", up: "M12 20V5M5 11l7-7 7 7", down: "M6 9l6 6 6-6", left: "M15 5l-7 7 7 7", right: "M9 5l7 7-7 7", trash: "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14", send: "M3 4l18 8-18 8 3-8zM6 12h8", check: "M4 13l5 5L20 6", cal: "M3 5h18v16H3zM3 10h18M12 13v6M9 16h6",
 };
 export const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;

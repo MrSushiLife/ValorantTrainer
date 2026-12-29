@@ -2,7 +2,6 @@ import { $, $$, esc, icon, store, toast, calm, sheet, ask, copy } from "./ui.js"
 import { loadGame } from "./game.js";
 import { playIntro, INTROS } from "./intro.js";
 import * as home from "./home.js";
-import * as stats from "./stats.js";
 import * as train from "./train.js";
 import * as clips from "./clips.js";
 import * as friends from "./friends.js";
@@ -14,8 +13,9 @@ const app = $("#app");
 let token = store.get("token");
 export let S = null;                 // état renvoyé par le serveur
 export const P = {};                 // stats détaillées, par joueur
-const VIEWS = { accueil: home, stats, entrainement: train, clips, amis: friends, sessions: plans, reglages: settings };
-const TABS = [["accueil", "Accueil"], ["stats", "Stats"], ["entrainement", "Entraînement"], ["clips", "Clips"], ["amis", "Amis"], ["sessions", "Sessions"], ["reglages", "Réglages"]];
+const VIEWS = { moi: home, jouer: train, potes: friends, reglages: settings }, MODS = [home, train, friends, clips, plans, settings];
+const TABS = [["moi", "Moi"], ["jouer", "Jouer"], ["potes", "Potes"]];
+const OLD = { accueil: "moi", stats: "moi", entrainement: "jouer", amis: "potes", clips: "potes/clips", sessions: "potes/sessions" };
 
 export async function api(path, body, opt = {}) {
   if (DEMO) return (await import("./demo.js")).demo(path, body);
@@ -37,15 +37,15 @@ export async function savePrefs(patch) {
   try { await api("prefs", { prefs: S.prefs }); } catch (e) { S.prefs = old; throw e; } finally { saving--; }
 }
 
-export const route = () => { const [v, ...a] = decodeURIComponent(location.hash.slice(1)).split("/"); return { v: Object.hasOwn(VIEWS, v) ? v : "accueil", a }; };
+export const route = () => { let h = decodeURIComponent(location.hash.slice(1)); const o = h.split("/")[0]; if (Object.hasOwn(OLD, o)) h = OLD[o] + h.slice(o.length); const [v, ...a] = h.split("/"); return { v: Object.hasOwn(VIEWS, v) ? v : "moi", a }; };
 export const go = (h) => { location.hash = h; };
 
 // ---------- affichage ----------
 const badge = (n, t) => (n ? `<em aria-label="${n} ${t}">${n > 99 ? "99+" : n}</em>` : "");
 const todo = () => S.plans.filter((p) => !p.mine && p.at > Date.now() && p.guests.some((g) => g.id === S.me.id && !g.answer)).length;
 function nav() {
-  const v = route().v, n = { amis: [S.asks.length + S.friends.reduce((k, f) => k + f.unread, 0), "à voir"], sessions: [todo(), "à valider"], clips: [v === "clips" ? 0 : S.newClips, "nouveaux"] };
-  return TABS.map(([k, t]) => `<a href="#${k}" data-k="${k}" ${k === v ? 'aria-current="page"' : ""}>${icon(k)}<span>${t}</span>${badge(...(n[k] || [0]))}</a>`).join("");
+  const v = route().v, n = S.asks.length + todo() + S.friends.reduce((k, f) => k + f.unread, 0);
+  return TABS.map(([k, t]) => `<a href="#${k}" data-k="${k}" ${k === v ? 'aria-current="page"' : ""}><span>${t}${k === "potes" ? badge(n, "à voir") : ""}</span></a>`).join("");
 }
 let shown = "", sig = "";
 export function draw(keep) {
@@ -53,8 +53,8 @@ export function draw(keep) {
   const { v, a } = route(), page = $("#page");
   $("#nav").innerHTML = nav();
   const html = VIEWS[v].html(a), y = scrollY;
-  page.className = `page p-${v}`; page.innerHTML = html;
-  document.title = `${TABS.find((t) => t[0] === v)[1]}, ValoTrainer`;
+  page.className = `page p-${v}${a[1] === "messages" ? " p-chat" : ""}`; page.innerHTML = html;
+  document.title = `${TABS.find((t) => t[0] === v)?.[1] || "Réglages"}, ValoTrainer`;
   VIEWS[v].after?.(page, a);
   scrollTo(0, keep ? y : 0);
   shown = location.hash;
@@ -64,7 +64,7 @@ const busy = () => { const f = document.activeElement; return (f?.closest("#page
 
 function change() {
   if (!S) return;
-  const i = (h) => TABS.findIndex((t) => t[0] === (h.slice(1).split("/")[0] || "accueil")), dir = i(location.hash || "#accueil") - i(shown || "#accueil");
+  const pos = (h) => { const [v, ...a] = h.replace(/^#/, "").split("/"); return [Math.max(0, TABS.findIndex((t) => t[0] === v)), v === "reglages" ? 1 : a.length]; }, [t1, d1] = pos(shown), [t2, d2] = pos(location.hash), dir = t2 - t1 || d2 - d1;
   VIEWS[route().v].leave?.();
   if (document.startViewTransition && !calm() && dir) {
     document.documentElement.dataset.dir = dir > 0 ? "fwd" : "back";
@@ -88,7 +88,7 @@ export async function refresh(force) {
     // Un réglage pas encore envoyé ne doit pas être écrasé par la réponse
     if (S && saving) n.prefs = S.prefs;
     S = n;
-    const { v, a } = route(), who = v === "amis" && Number(a[0]) && S.friends.some((f) => f.id === Number(a[0])) ? [S.me.id, Number(a[0])] : [S.me.id];
+    const { v, a } = route(), who = v === "potes" && Number(a[0]) && S.friends.some((f) => f.id === Number(a[0])) ? [S.me.id, Number(a[0])] : [S.me.id];
     await Promise.all(who.filter((i) => S.me.id !== i || S.me.riot).map(loadPlayer));
     const s = JSON.stringify([S, who.map((i) => [P[i]?.riot?.rev, P[i]?.riot?.loading])]);
     if (force || s !== sig) { sig = s; if (force || !busy()) draw(true); else $("#nav").innerHTML = nav(); }
@@ -107,7 +107,7 @@ const base = {
   reload: () => refresh(true),
   mode: (b) => { gate(b.dataset.m); },
 };
-const find = (k) => base[k] || Object.values(VIEWS).map((v) => v.actions?.[k]).find(Boolean);
+const find = (k) => base[k] || MODS.map((v) => v.actions?.[k]).find(Boolean);
 async function run(f, el, arg) {
   const btn = el.matches("form") ? $("button:not([type=button])", el) : el;
   if (btn?.dataset.wait) return;
@@ -130,16 +130,15 @@ const REG = [["eu", "Europe"], ["na", "Amérique du Nord"], ["latam", "Amérique
 export const regions = (v) => REG.map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${t}</option>`).join("");
 function gate(mode = "signup") {
   const up = mode === "signup";
-  app.innerHTML = `<main class="gate"><section class="pitch"><img src="vt.svg" alt="VT"><h1>ValoTrainer</h1><p>Colle ton tracker. Ton rang, tes maps, tes agents et ta sensi se rangent tout seuls.</p><a class="link" href="?demo">Regarder la démo</a></section>
-  <form data-form="${mode}" class="card">
-    <div class="seg" role="group" aria-label="Compte"><button type="button" data-do="mode" data-m="signup" aria-pressed="${up}">Créer mon compte</button><button type="button" data-do="mode" data-m="login" aria-pressed="${!up}">Me connecter</button></div>
+  app.innerHTML = `<main class="page gate"><img src="vt.svg" alt=""><h1>ValoTrainer</h1>
+  <form data-form="${mode}">
     ${up ? `<label>Lien tracker.gg ou Riot ID<input name="riot" required maxlength="400" placeholder="Pseudo#TAG" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Région<select name="region">${regions("eu")}</select></label>` : ""}
-    <label>Pseudo ValoTrainer<input name="handle" required minlength="2" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Pseudo<input name="handle" required minlength="2" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
     <label>Mot de passe<input name="pass" type="password" required minlength="${up ? 8 : 1}" maxlength="200" autocomplete="${up ? "new" : "current"}-password"></label>
     ${up && hello.code ? `<label>Code d'invitation<input name="code" required maxlength="60" autocomplete="off"></label>` : ""}
-    <button class="btn">${up ? "Créer mon compte" : "Me connecter"}</button>
-    ${up ? `<p class="soft">${hello.first ? "Tu es la première personne ici : ton compte sera l'admin." : "Tes amis acceptés verront tes stats, ta sensi et tes clips."}</p>` : `<p class="soft">Mot de passe oublié ? Demande à l'admin de l'appli de t'en donner un nouveau.</p>`}
-  </form></main>`;
+    <button class="btn ping">${up ? "Créer mon compte" : "Me connecter"}</button>
+    ${up && !hello.first ? `<p class="soft">Tes potes acceptés verront tes stats, ta sensi et tes clips.</p>` : up ? `<p class="soft">Premier compte : tu seras l'admin.</p>` : `<p class="soft">Mot de passe oublié ? Demande à l'admin.</p>`}
+  </form><div class="row"><button class="link" data-do="mode" data-m="${up ? "login" : "signup"}">${up ? "J'ai déjà un compte" : "Créer un compte"}</button><a class="link" href="?demo">Démo</a></div></main>`;
   const r = $("[name=riot]"), n = $("[name=handle]");
   r?.addEventListener("input", () => { if (n.dataset.own) return; let t = r.value; try { t = decodeURIComponent(t.match(/\/riot\/([^/?]+)/)?.[1] || t); } catch {} n.value = t.split("#")[0].replace(/[^\p{L}\p{N}_.\- ]/gu, "").trim().slice(0, 20); });
   n?.addEventListener("input", () => (n.dataset.own = 1));
@@ -155,7 +154,7 @@ async function start(fresh) {
   const want = k !== "aucune" && every !== "jamais" && !(every === "jour" && store.get("introDay") === today);
   const film = want ? playIntro(Object.hasOwn(INTROS, k) ? k : "jett", S.me.riot?.name || S.me.handle) : null;
   store.set("introDay", today);
-  app.innerHTML = `<nav id="nav" aria-label="Menu"></nav><main id="page" tabindex="-1"></main>${DEMO ? `<p class="demo">Démo, joueurs et chiffres inventés. <a href="./">Créer mon compte</a></p>` : ""}`;
+  app.innerHTML = `<main id="page" tabindex="-1"></main><nav id="nav" class="tabs" aria-label="Menu"></nav>${DEMO ? `<p class="demo">Démo, chiffres inventés. <a href="./">Créer mon compte</a></p>` : ""}`;
   document.body.classList.toggle("isdemo", DEMO);
   await Promise.race([loadGame(), new Promise((r) => setTimeout(r, 2500))]);
   draw(); loadGame().then(() => { if (!busy()) draw(true); });
@@ -169,6 +168,6 @@ async function boot() {
   try { hello = await api("hello"); if (token) return await start(); gate(hello.first === false && store.get("been") ? "login" : "signup"); store.set("been", 1); }
   catch (e) { if (!S && !token) return hello.vapid ? gate("login") : fail(e); if (!S) fail(e); }
 }
-function fail(e) { app.innerHTML = `<main class="gate"><section class="pitch"><img src="vt.svg" alt="VT"><h1>ValoTrainer</h1><p>${esc(e.message)}</p><button class="btn">Réessayer</button></section></main>`; $("button", app).onclick = () => location.reload(); }
+function fail(e) { app.innerHTML = `<main class="page gate"><img src="vt.svg" alt=""><h1>ValoTrainer</h1><p>${esc(e.message)}</p><button class="btn">Réessayer</button></main>`; $("button", app).onclick = () => location.reload(); }
 if (!DEMO) navigator.serviceWorker?.register("sw.js").catch(() => {});
 boot();

@@ -16,7 +16,7 @@ const TEXT = {
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data.json(); } catch {}
   const [title, body] = TEXT[d.type] ? TEXT[d.type](d) : [d.title || "ValoTrainer", d.body || ""];
-  const go = { msg: `amis/${d.from}/messages`, friend: "amis", clip: "clips" }[d.type] || "sessions";
+  const go = { msg: `potes/${d.from}/messages`, friend: "potes", clip: "potes/clips" }[d.type] || "potes/sessions";
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, { body, icon: "icon-192.png", badge: "badge.png", tag: d.type === "msg" ? `msg-${d.from}` : `${d.type}-${d.at || d.title}`, renotify: true, data: go }),
     self.clients.matchAll({ type: "window" }).then((l) => l.forEach((c) => c.postMessage("refresh"))),

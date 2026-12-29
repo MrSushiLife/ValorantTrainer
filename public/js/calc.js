@@ -45,9 +45,9 @@ export function facts(l) {
   if (prev.n >= 10 && Math.abs(ten.head - prev.head) >= 0.02) out.push({ t: ten.head > prev.head ? "Ta visée monte" : "Ta visée baisse", d: `${pct(ten.head)} de tirs à la tête sur tes 10 dernières, ${pct(prev.head)} avant.` });
   return out;
 }
-// Les stats au choix : 4 au plus à l'écran
-export const PICK = { wr: ["Victoires", (a) => pct(a.wr)], kd: ["K/D", (a) => nb(a.kd, 2)], head: ["Tirs à la tête", (a) => pct(a.head)], acs: ["Score par manche", (a) => nb(a.acs)], adr: ["Dégâts par manche", (a) => nb(a.adr)], n: ["Parties", (a) => nb(a.n)], kills: ["Kills par partie", (a) => nb(a.k / a.n, 1)], assists: ["Assists par partie", (a) => nb(a.a / a.n, 1)] };
-export const picks = (p) => { const l = (p.picks || []).filter((k) => Object.hasOwn(PICK, k)); return l.length ? l : ["wr", "kd", "head", "acs"]; };
+// Les stats au choix : 3 au plus à l'écran
+export const PICK = { wr: ["Win", (a) => pct(a.wr)], kd: ["K/D", (a) => nb(a.kd, 2)], head: ["HS", (a) => pct(a.head)], acs: ["ACS", (a) => nb(a.acs)], adr: ["ADR", (a) => nb(a.adr)], kills: ["Kills / partie", (a) => nb(a.k / a.n, 1)], n: ["Parties", (a) => nb(a.n)] };
+export const picks = (p) => { const l = (p.picks || []).filter((k) => Object.hasOwn(PICK, k)); return l.length ? l : ["wr", "kd", "head"]; };
 export function streak(l) {
   let n = 0;
   for (const g of l) { if (g.win !== 1 && g.win !== 0) break; const s = g.win ? 1 : -1; if (n && Math.sign(n) !== s) break; n += s; }

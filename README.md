@@ -23,11 +23,11 @@ Démo sans compte : ajoute `?demo` à l'adresse.
 ## Code
 
 - `src/index.js` : serveur, comptes et données. `src/riot.js` : stats. `src/clip.js` : vidéos. `src/push.js` : notifications.
-- `public/js/` : un fichier par écran. `intro.js` : animations d'ouverture. `aim.js` : stand de tir. `calc.js` : calculs. `demo.js` : données inventées.
+- `public/js/` : `home.js` pour Moi, `train.js` pour Jouer, `friends.js`, `plans.js` et `clips.js` pour Potes. `intro.js` : animations d'ouverture. `aim.js` : stand de tir. `calc.js` : calculs. `demo.js` : données inventées.
 - `public/style.css` : les deux thèmes sont en haut du fichier.
 
 `npm install`, puis `npm run dev`. Tests : `npm test` et `npm run test:api`.
 
 ## Mentions
 
-ValoTrainer n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque participant officiellement à la production ou à la gestion des propriétés de Riot Games. Images du jeu : valorant-api.com. Police Archivo sous licence OFL. Les polices « Valorant » et « Lokeya » restent soumises aux conditions de leurs auteurs.
+ValoTrainer n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque participant officiellement à la production ou à la gestion des propriétés de Riot Games. Images du jeu : valorant-api.com. Police Saira (Omnibus-Type) sous licence OFL.

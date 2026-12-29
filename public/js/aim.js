@@ -15,7 +15,7 @@ export function play(kind, sens, done) {
   $("#layer").append(box); box.showModal();
   const cv = $("canvas", box), x = cv.getContext("2d"), pan = $(".panel", box);
   let W, H, f, yaw = 0, pitch = 0, T = [], left = d.secs, state = "pret", hits = 0, shots = 0, pts = 0, on = 0, total = 0, last = 0, fx = [], alive = true;
-  const css = getComputedStyle(document.documentElement), C = (n) => css.getPropertyValue(n).trim(), FOND = C("--pan"), RED = C("--vif"), GOLD = C("--or"), TXT = C("--texte"), LINE = `rgba(${C("--voile")}, .13)`;
+  const css = getComputedStyle(document.documentElement), C = (n) => css.getPropertyValue(n).trim(), FOND = C("--bg"), RED = C("--red"), GOLD = C("--hot"), TXT = C("--ink"), LINE = C("--line");
   const size = () => { const p = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * p; cv.height = H * p; x.setTransform(p, 0, 0, p, 0, 0); f = ((H / 2) * (16 / 9)) / Math.tan(51.5 * R); };
   size(); addEventListener("resize", size);
 
