@@ -140,7 +140,7 @@ export async function playIntro(kind, who) {
   if (calm() || !A[kind] || playing) return;
   const box = document.createElement("div");
   box.className = "intro"; box.setAttribute("aria-hidden", "true");
-  box.innerHTML = `<div class="brand"><i></i><span>ValoTrainer</span></div><canvas></canvas><div class="mid"><div class="name">${esc(who)}</div></div><p>Clique pour passer</p>`;
+  box.innerHTML = `<div class="brand"><i></i><span>ValoTrainer</span></div><canvas></canvas><div class="mid"><div class="name" style="visibility:hidden">${esc(who)}</div></div><p>Clique pour passer</p>`;
   const wrap = document.createElement("div"); wrap.className = "introwrap"; wrap.append(box); document.body.append(wrap);
   const name = $(".name", box), brand = $(".brand", box), cv = $("canvas", box);
   await Promise.race([document.fonts.ready, wait(800)]);
@@ -160,6 +160,7 @@ export async function playIntro(kind, who) {
     name.style.visibility = "hidden";
     // Le nom de l'appli d'abord, puis il monte et laisse la place au joueur
     const T = "translate(-50%,-50%)";
+    brand.classList.add("on");
     await go(brand, [{ clipPath: "polygon(0 0,0 0,-20% 100%,-20% 100%)", transform: T }, { clipPath: "polygon(0 0,120% 0,100% 100%,-20% 100%)", transform: T }], 520, OUT); await wait(420);
     await go(brand, [{ transform: T, top: "50%" }, { transform: `${T} scale(.34)`, top: "9%" }], 420, SNAP);
     // Le fond prend la couleur de l'agent, en diagonale
