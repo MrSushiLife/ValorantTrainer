@@ -164,7 +164,7 @@ export async function playIntro(kind, who) {
     await go(brand, [{ transform: T, top: "50%" }, { transform: `${T} scale(.34)`, top: "9%" }], 420, SNAP);
     // Le fond prend la couleur de l'agent, en diagonale
     const tint = document.createElement("div"); tint.className = "tint"; tint.style.background = INTROS[kind][3]; box.prepend(tint);
-    brand.animate([{}, { color: "#fff" }], { duration: 200, fill: "forwards" }); $("i", brand).animate([{}, { background: "#fff" }], { duration: 200, fill: "forwards" });
+    box.animate([{}, { color: "#fff" }], { duration: 200, fill: "forwards" }); brand.animate([{}, { color: "#fff" }], { duration: 200, fill: "forwards" }); $("i", brand).animate([{}, { background: "#fff" }], { duration: 200, fill: "forwards" });
     await go(tint, [{ clipPath: "polygon(0 0,0 0,-30% 100%,-30% 100%)" }, { clipPath: "polygon(0 0,130% 0,100% 100%,-30% 100%)" }], 380, OUT);
     box.style.background = INTROS[kind][3]; tint.remove();
     name.style.visibility = ""; await A[kind](c);
